@@ -193,7 +193,11 @@ intrinsic InternalTriangleGroupMapExact(Delta::GrpPSL2Tri : Simplify := 1) -> Se
     else
       OF := EquationOrder(F);
       ZF := MaximalOrder(OF : Ramification := PrimeDivisors(m));
-      _, ZF := OptimizedRepresentation(ZF);
+      // Magma 2.30 leaves the second result unassigned if the order is already optimal.
+      bl, ZFop := OptimizedRepresentation(ZF);
+      if bl then
+        ZF := ZFop;
+      end if;
     end if;
     F<w> := NumberField(ZF);
   else
