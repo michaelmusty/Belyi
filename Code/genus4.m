@@ -139,6 +139,10 @@ intrinsic Genus4IdealDimension(d::RngIntElt) -> RngIntElt
    cubic in P^3: Binomial(d+1,3) + Binomial(d,3) - Binomial(d-2,3), the
    multiples of Q plus the multiples of C minus the overlap Q*C.}
   require d ge 0 : "d must be nonnegative";
+  // Below degree 2 there are no generators. Magma extends Binomial to negative upper indices.
+  if d lt 2 then
+    return 0;
+  end if;
   return Binomial(d+1,3) + Binomial(d,3) - Binomial(d-2,3);
 end intrinsic;
 

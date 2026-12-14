@@ -22,6 +22,9 @@
 
 AttachSpec("Code/spec");
 
+// The quadric starts in degree 2, the cubic in 3 and their product in 5.
+assert [Genus4IdealDimension(d) : d in [0..6]] eq [0, 0, 1, 5, 14, 29, 51];
+
 S9 := Sym(9);
 sigma := [S9 | [5,3,6,7,8,9,1,2,4], [4,3,6,7,8,9,2,1,5], [4,5,7,6,8,2,1,9,3]];
 
