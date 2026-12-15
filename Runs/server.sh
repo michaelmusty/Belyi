@@ -110,12 +110,13 @@ status() {
     screen -ls 2>/dev/null | grep "belyi-lane" || echo "no belyi-lane screens running"
     echo "--- summary"
     [ -f "$LOGS/summary.txt" ] && cat "$LOGS/summary.txt"
-    echo "--- running now (last line of each unfinished log)"
-    for l in "$LOGS"/*.log; do
-        [ -f "$l" ] || continue
-        n=$(basename "$l" .log)
-        grep -q "  $n  " "$LOGS/summary.txt" 2>/dev/null && continue
-        echo "$n: $(tail -1 "$l" | cut -c1-150)"
+    echo "--- running now (jobs of the latest start with no summary line yet)"
+    # only the latest batch: its lane scripts, and summary lines after its header
+    latest=$(awk '/^# started/ { n = NR } END { print n + 0 }' "$LOGS/summary.txt" 2>/dev/null)
+    for n in $(grep -ho "== [^:]*:" "$LOGS"/lanes/lane*.sh 2>/dev/null | sed 's/== //; s/://'); do
+        tail -n +"${latest:-1}" "$LOGS/summary.txt" 2>/dev/null | grep -q "  $n  " && continue
+        [ -f "$LOGS/$n.log" ] || { echo "$n: (queued)"; continue; }
+        echo "$n: $(tail -1 "$LOGS/$n.log" | cut -c1-150)"
     done
 }
 

@@ -17,7 +17,7 @@
 // no closed form is known, so the sanity check is the referee.
 
 AttachSpec("Code/spec");
-prec := assigned prec select StringToInteger(prec) else 60;
+prec := assigned prec select StringToInteger(prec) else 80;   // member 1: spurious fit at 60, passes at 80
 member := assigned member select StringToInteger(member) else 1;
 if assigned verbose then SetVerbose("Shimura", StringToInteger(verbose)); end if;
 
@@ -50,7 +50,10 @@ assert Gamma`TrianglePetriCase eq "General";
 assert Gamma`TriangleCanonicalGeneratorDegrees eq [2, 2, 2];
 assert Gamma`TriangleFormDegree eq 3;
 assert Genus(X) eq 5;
-assert Degree(BaseRing(X)) le 2;
+// K = Q(sqrt(-11)): the two classes of 11-cycles of PSL(2,11) are conjugate
+// over it (member 1, prec 80, server 2026-12-14: x^2 - x + 3)
+assert Degree(BaseRing(X)) eq 2;
+assert Discriminant(Integers(BaseRing(X))) eq -11;
 assert Degree(phi) eq 11;
 assert BelyiMapSanityCheck(sigma, X, phi);
 

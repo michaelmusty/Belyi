@@ -108,7 +108,14 @@ PSL(2,11), passport of size 2.  The numerical stage is clean at prec 30
 (member 1: `phi = -A/B` to `3 * 10^-24`; three quadrics, `I_3` of rank 15).
 Recognition at prec 60 accepted a spurious fit over a quadratic field
 (heights of hundreds of digits), and the sanity check rejected the map after
-about an hour.  TODO: the prec-80 run, and member 2.
+about an hour.  **At prec 80 member 1 passes**: `K = Q(sqrt(-11))`
+(`x^2 - x + 3`), the field over which the two classes of 11-cycles of
+PSL(2,11) are conjugate; three quadrics in `P^4` with coefficients of up to
+about 22-digit denominators, `phi` with coefficients of about 50 digits.
+Prec 80 carries about 64 digits per coefficient, two rationals each over a
+quadratic field, so it is close to the minimum; a shorter model (the
+LLL-short representative, spec §9) would lower the heights.  Magma CPU time
+4329 s.  TODO: member 2 (expected: the conjugate map).
 
 ## What was verified
 
@@ -119,7 +126,7 @@ series stage and closed-form checks included; solver at 2 threads):
 |---|---|---|---|---|
 | `test_genus5_hyp_11T1.m` | `y^11 = x(1-x)`, hyperelliptic | 40 / 60 | 450 s / 1179 s | pass / pass |
 | `test_genus5_trig_11T1.m` | `y^11 = x(1-x)^2`, trigonal | 30 (laptop) / 40 / 60 | 180 s / 458 s / 1206 s | pass / pass / pass |
-| `test_genus5_general_11T5.m` | PSL(2,11), general | 60 / 80 | 3963 s / TODO | spurious fit, member 1 / TODO |
+| `test_genus5_general_11T5.m` | PSL(2,11), general, member 1 | 60 / 80 | 3963 s / under 45 min | spurious fit / pass, over `Q(sqrt(-11))` |
 | `test_genus6_hyp_13T1.m` | `y^13 = x(1-x)`, hyperelliptic | 40 | 1109 s | pass |
 | `test_genus6_trig_13T1.m` | `y^13 = x(1-x)^2`, trigonal | 40 / 60 | TODO / 3669 s | TODO / pass |
 | `test_genus6_quintic_13T1.m` | Klein quintic | 40 / 60 | 1388 s / 3547 s | pass / pass |
@@ -131,7 +138,7 @@ TODO: which tests go in the fast suite and which behind `RUNSLOW`.
 
 ## Known limitations
 
-- **11T5 not yet recognized** (above).
+- **11T5 heights** are large (about 50 digits in `phi`) and need prec 80 (above).
 - **Hyperelliptic maps with stride `e > 1`** (expansion point in a short
   cycle of `sigma_0`) do not work: the curve comes out wrong.  Pre-existing;
   two bugs fixed, the rest parked in `Doc/issue-hyperelliptic-stride.md`.
