@@ -32,7 +32,7 @@
 // = 1 is &*Reverse(sigma) eq 1, as in belyi_9T25.m.
 
 SetColumns(0);
-AttachSpec("~/github/Belyi/Code/spec");
+AttachSpec("Code/spec");   // run from the repository root, as the tests are
 SetVerbose("Shimura", 1);
 SetSeed(1);   // PassportRepresentatives is not deterministic across sessions; fix the member order
 
@@ -142,7 +142,9 @@ for k in [1..#sigmas] do
         Cputime(t0), #Sk, [AbsolutePrecision(f[1]) : f in Sk];
     if skfile ne "" then
       F := Open(skfile, "w"); WriteObject(F, Sk); delete F;
-      printf "series stage: checkpointed to %o\n", skfile;
+      // the triple beside it: member order can differ between Magma versions
+      Write(skfile cat ".sigma", Sprintf("%o", [Eltseq(x) : x in sigma]) : Overwrite := true);
+      printf "series stage: checkpointed to %o (triple in %o.sigma)\n", skfile, skfile;
     end if;
   end if;
 

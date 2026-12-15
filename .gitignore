@@ -4,3 +4,6 @@
 Cext/powser_arnoldi
 Cext/powser_bench
 Cext/makek_relfinder
+Runs/logs/
+Runs/checkpoints/
+Runs/results-*.tgz

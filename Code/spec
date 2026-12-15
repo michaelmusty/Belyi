@@ -13,6 +13,7 @@
   genus3nonhyperelliptic.m
   genus4.m
   petri.m
+  genus-general.m
   serieskernel.m
   genuszero.m
   genusone.m

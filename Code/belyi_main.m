@@ -231,7 +231,15 @@ intrinsic BelyiMap(Gamma::GrpPSL2Tri : prec := 0, Al := "Default", ExactAl := "A
       TriangleRecognizeAlgebraicCoefficients(Gamma : DegreeBound := m0);
       TriangleMakeBelyiMap(Gamma);
     else
-      error "not implemented for nonhyperelliptic genus > 4.";
+      // genus >= 5 and NOT hyperelliptic: Petri's classification decides
+      // which equations cut out the canonical curve (petri.m); the map is
+      // genus-general.m.  Doc/SPEC-genus5plus.md §6.
+      vprintf Shimura : "Not hyperelliptic; genus %o >= 5, so running the Petri test...\n", Genus(Gamma);
+      _, quadrics, cubics, vals2, vals3 := TrianglePetriTest(Sk, Gamma);
+      Gamma := TriangleGenusGeneralNumericalCoefficients(Sk, Gamma : quadrics := quadrics, cubics := cubics,
+                                                         vals2 := vals2, vals3 := vals3);
+      TriangleRecognizeAlgebraicCoefficients(Gamma : DegreeBound := m0);
+      TriangleMakeBelyiMap(Gamma);
     end if;
   end if;
 

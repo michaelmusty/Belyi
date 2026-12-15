@@ -101,11 +101,11 @@ contains none); no code is specified for it.
 | file | change |
 |---|---|
 | `Code/petri.m` | new: `CanonicalMonomials`, `CanonicalIdealDimension`, `TrianglePetriTest` |
-| `Code/genus-general.m` | new: `TriangleGenusGeneralTest`, `TriangleGenusGeneralNumericalCoefficients` |
+| `Code/genus-general.m` | new: `TriangleGenusGeneralNumericalCoefficients` (no separate test: `TrianglePetriTest` finds the model, §5a) |
 | `Code/spec` | lists `petri.m` and `genus-general.m` |
-| `Code/hackobj.m` | attributes `TrianglePetriCase`, `TriangleNumericalCanonicalQuadrics`, `TriangleNumericalCanonicalCubics`, `TriangleGenusGeneralFormDegree` |
+| `Code/hackobj.m` | attributes `TrianglePetriCase`, `TriangleNumericalCanonicalQuadrics`, `TriangleNumericalCanonicalCubics`; new `TriangleCanonicalGeneratorDegrees` and `TriangleFormDegree`, which replace the unused `TriangleGenusGeneralFormDegree` (§5a) |
 | `Code/belyi_main.m` | genus `>= 5` branch after the genus-4 one; the genus `> 4` refusal is removed |
-| `Code/recognition.m` | the Petri attribute added to the two dispatch conditions (§5); nothing else (the `DegreeBound` fallback, `rescale_ind := "Centred"` and `CentralPivot` are already in from genus 4) |
+| `Code/recognition.m` | `TriangleCanonicalGeneratorDegrees` added to the two dispatch conditions, and one canonical-model branch in `TriangleMakeBelyiMap` (§5a); nothing else (the `DegreeBound` fallback, `rescale_ind := "Centred"` and `CentralPivot` are already in from genus 4) |
 | `Code/hyperelliptic.m` | `TriangleHyperellipticTest`: the hard-coded column window is replaced by the strided, measured window of the genus-3/4 code (§3a) |
 | `Tests/test_genus5_hyp_11T1.m` | genus 5 HYPERELLIPTIC: checks the dispatch does not take the new branch |
 | `Tests/test_genus5_trig_11T1.m` | genus 5 trigonal, closed form known (§7) |
@@ -407,10 +407,10 @@ in §4 is built from.
   `TriangleIsHyperelliptic`, `TriangleIsGenus3NonHyperelliptic`,
   `TriangleIsGenus4Canonical` is assigned and true; anything else falls
   to `error "Not implemented for nonhyperelliptic of arbitrary genus."`.
-  `TriangleMakeBelyiMap` branches on the same attributes.  Whatever
-  attribute the Petri path sets (`TriangleIsCanonicalPetri`, or whatever
-  §2 names it) has to appear in both lists, next to the genus 4 one;
-  nothing else in `recognition.m` needs to know about the new genus.
+  `TriangleMakeBelyiMap` branches on the same attributes.  The new path
+  is added to both as `assigned Gamma`TriangleCanonicalGeneratorDegrees`
+  (§5a), not as a fourth genus-specific flag; nothing else in
+  `recognition.m` needs to know about the new genus.
 - "Its own centred pivot" is `CentralPivot(cfs, vls, prec)` in
   `recognition.m`, promoted to an intrinsic in the g4 repair precisely so
   that `genus-general.m` would not copy the fork a third time: it returns
@@ -419,13 +419,51 @@ in §4 is built from.
   numerically zero, which the caller must turn into the "raise prec"
   error (see the cubic in `genus4.m`).
 
+## 5a. Attributes: organized by equations, not by case (2026-12-14)
+
+Genus 3 and 4 each added a boolean (`TriangleIsGenus3NonHyperelliptic`,
+`TriangleIsGenus4Canonical`) and a form-degree attribute of their own.
+From genus 5 the cases multiply (general, trigonal, exceptional), but
+nothing downstream needs the case:
+
+- recognition's generic branch recognizes `curve cat denom cat num` as
+  one flat list and only needs to know the path is supported;
+- `TriangleMakeBelyiMap` needs the DEGREES of the canonical generators,
+  to cut the flat curve list into forms indexed by
+  `CanonicalMonomials(g, deg)` and build `Curve(P^(g-1), forms)`;
+- the Petri case decides which equations are computed, and after that is
+  information (tests assert on it).  Trigonal and plane quintic share one
+  recipe, so they share everything downstream.
+
+So, for genus `>= 5`:
+
+| attribute | role |
+|---|---|
+| `TriangleIsHyperelliptic` (exists) | the one fork dispatch needs |
+| `TriangleCanonicalGeneratorDegrees` (new) | e.g. `[2,2,2]`, `[2,2,2,3,3]`, `[2^6, 3^3]`; how `TriangleMakeBelyiMap` splits the curve list, and its being assigned is what the dispatch conditions test |
+| `TriangleFormDegree` (new) | `d`, the degree of `A` and `B` |
+| `TrianglePetriCase` (exists) | the verdict, recorded; nothing dispatches on it |
+
+`TriangleMakeBelyiMap` gets ONE canonical-model branch: homogenize each
+generator in `P^(g-1)`, build the curve, check it, form `phi = lc *
+(-A/B)`.  Genus 3 (`[4]` in `P^2`) and genus 4 (`[2, 3]`, whose
+`Genus4Monomials` order is `CanonicalMonomials(4, d)`) fit it, and move
+onto it -- retiring `TriangleIsGenus3NonHyperelliptic`,
+`TriangleIsGenus4Canonical`, `TriangleGenus3NonHyperellipticDegree`,
+`TriangleGenus4FormDegree` and their branches -- in one later pass,
+together with the uniform renaming of the `Triangle...Test` functions
+(which mostly find the canonical model rather than test anything).
+Until then the dispatch conditions carry one extra disjunct.
+
 ## 6. `belyi_main.m`
 
 After the genus-4 branch: `g >= 5` lands in a new branch that (i) runs
 the existing numerical hyperellipticity test and routes to the existing
 path as before, (ii) otherwise calls `TrianglePetriTest(Sk, Gamma)` on
-the same `Sk`, (iii) dispatches to `TriangleGenusGeneralTest` /
-`TriangleGenusGeneralNumericalCoefficients` with the stored Petri data.  The refusal at genus `> 4` is removed entirely: from
+the same `Sk`, (iii) passes the quadrics, cubics and weights it returns to
+`TriangleGenusGeneralNumericalCoefficients`, as the genus-4 branch passes
+`curve_coeffs` and `curve_vals` on.  There is no `TriangleGenusGeneralTest`:
+`TrianglePetriTest` already finds the model (§5a).  The refusal at genus `> 4` is removed entirely: from
 this change on, the limit of the package is precision and patience, not
 a genus check.  A failed `TrianglePetriTest` (inconsistent dimensions)
 errors with "raise prec" rather than refusing the genus.
@@ -659,8 +697,22 @@ that the cheap step decides before anyone pays for the expensive one:
   feasible precision certifies, until Stage 1 measures it.  The M23
   precedent (exact CRT when numerics cannot reach) remains the escape
   hatch.
-- `TriangleRescaleCoefficients` still needs a nonzero weight-zero
-  coefficient in `A` or `B`; carried over, not yet hit.
+- **The weight-zero coefficient: hit and fixed 2026-12-14.**
+  `TriangleRescaleCoefficients` needed a nonzero weight-zero coefficient
+  in `A` or `B`, to cancel the unknown overall scalar of the pair.  The
+  trigonal `11T1` curve has none: `Aut = C11` fixes `P`, so `A` and `B`
+  lie in one weight class mod 11, and theirs is not the class of 0
+  (orders of vanishing `[0,1,2,5,6]`, affine weights `-6,-5,-4,-1`).
+  Worse, `A` and `B` there are each of a SINGLE weight, so the map
+  carries no information about `lambda` at all (the torus cancels in
+  `-A/B`).  Where it used to error, the rescaler now reads `lambda` from
+  ratios to each group's largest coefficient, in the map AND in every
+  curve row (the first quadric, and the other rows through the new
+  `extra_curve` option, since the first quadric is single-weight too),
+  weights `w_i - w_p`: no scalar survives, and the gcd is taken over
+  weight differences, never more than the map's alone.
+  Callers that have a weight-zero coefficient keep the old path exactly.
+  Details: `Doc/adr-rescaling-factor.md`.
 - **The weight-gcd root of unity.**  `lambda` is read from the map's
   coefficients and a `gcd`-th root taken, determined up to a root of
   unity `zeta`.  When the gcd reflects a genuine automorphism of order
@@ -682,9 +734,8 @@ that the cheap step decides before anyone pays for the expensive one:
   by construction: feed the `Xgcd` each curve row's ratios `c_m / c_piv`,
   of weight `w_m - w_piv` and free of any group scalar, alongside the
   map's coefficients, so that a common divisor of the whole data is a
-  genuine automorphism.  The same trick on the map's own ratios would
-  remove the weight-zero requirement above; larger change, same
-  deferral.
+  genuine automorphism.  The same trick on the map's own ratios is what now
+  covers a missing weight-zero coefficient (above).
 - Genus 6's trigonal-vs-quintic label is out of scope for the
   classifier (§1).  The genus-6 PLAN (2026-11-12): Stage 0 on the
   degree-13 genus-6 passports once the enumeration running on the server

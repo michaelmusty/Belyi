@@ -140,9 +140,15 @@ declare attributes GrpPSL2Tri:  // = Gamma, a Fuchsian group
                     // in the exceptional case, the g-3 cubic generators modulo
                     // S_1 * I_2, RREF'd, in the coordinates of
                     // CanonicalMonomials(g, 3); empty in the general case
-  TriangleGenusGeneralFormDegree;
-                    // d, the common degree of the forms A and B in P^(g-1)
-                    // with phi = -A/B, genus >= 5 non-hyperelliptic
+  TriangleCanonicalGeneratorDegrees,
+                    // degrees of the canonical-ideal generators, in the order
+                    // their coefficient lists appear in the curve
+                    // coefficients, e.g. [2,2,2] or [2,2,2,3,3]; assigned on
+                    // the genus >= 5 non-hyperelliptic path (genus-general.m),
+                    // and what recognition dispatches on.  SPEC-genus5plus §5a
+  TriangleFormDegree;
+                    // d, the common degree of the forms A and B with
+                    // phi = -A/B, on the genus >= 5 canonical path
 
 
 

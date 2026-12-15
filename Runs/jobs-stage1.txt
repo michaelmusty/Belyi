@@ -1,0 +1,33 @@
+# Stage 1 (2026-12-14), genus 5.  name  minutes(estimate, 2 solver threads)  arguments
+# Results to report: Runs/logs/summary.txt (PASS/FAIL/ERROR per job, times);
+# for any non-PASS, the tail of its log.
+#
+# Shared code changed (the rescaler's no-weight-zero fallback, recognition
+# dispatch, belyi_main), so the fast suite first.
+suite        25   ! sh Tests/run_tests.sh
+#
+# Hyperelliptic genus 5 through the existing path (spec §7).
+g5hyp_p40    20   prec:=40 Tests/test_genus5_hyp_11T1.m
+g5hyp_p60    30   prec:=60 Tests/test_genus5_hyp_11T1.m
+#
+# Trigonal genus 5 (passed locally at prec 30 in 3 min): timing at the
+# test's default prec, to choose what the suite runs.
+g5trig_p40   10   prec:=40 Tests/test_genus5_trig_11T1.m
+g5trig_p60   20   prec:=60 Tests/test_genus5_trig_11T1.m
+#
+# The reference computation (spec §8): 11T5, Petri-general.  Does recognition
+# succeed, at what prec, over what field, with what heights?
+g5gen_m1_p40 25   member:=1 prec:=40 Tests/test_genus5_general_11T5.m
+g5gen_m1_p60 45   member:=1 prec:=60 Tests/test_genus5_general_11T5.m
+g5gen_m1_p80 90   member:=1 prec:=80 Tests/test_genus5_general_11T5.m
+g5gen_m2_p60 45   member:=2 prec:=60 Tests/test_genus5_general_11T5.m
+#
+# Genus 6, degree 13 (spec §9 controls): hyperelliptic, trigonal, and the
+# Klein quintic (smooth plane quintic).  New here: 112-row joint system, a
+# curve in P^5 that is not a complete intersection (IsNonsingular / Genus
+# untimed), and the rescaler fallback again (C13 fixes P).
+g6hyp_p40      30   prec:=40 Tests/test_genus6_hyp_13T1.m
+g6trig_p40     35   prec:=40 Tests/test_genus6_trig_13T1.m
+g6trig_p60     60   prec:=60 Tests/test_genus6_trig_13T1.m
+g6quintic_p40  35   prec:=40 Tests/test_genus6_quintic_13T1.m
+g6quintic_p60  60   prec:=60 Tests/test_genus6_quintic_13T1.m

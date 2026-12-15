@@ -651,7 +651,6 @@ intrinsic PowerSeriesBasis(Gamma::GrpPSL2Tri, k::RngIntElt :
   T := Matrix(Tm);
   vprintf Shimura : "Echelonize: pivots at orders of vanishing %o, max |T| = %o\n",
       [c-1 : c in pivcols], RealField(4)!Max([Max([Abs(z) : z in r]) : r in Tm]);
-  vprint Shimura : "Echelonize:", T;
   fout_ech := [ [] : i in [1..#fout]];
 
   for i := 1 to #fout[1] do
