@@ -1,7 +1,8 @@
 # SPEC: Belyi maps in genus 5 and up
 
 *Specification for extending the package beyond genus 4, written 2026-11-11.
-Successor to `SPEC-genus4.md` (2026-08-25).  Read
+Successor to `SPEC-genus4.md` (2026-08-25, kept in the `M23-recompute`
+repository, not in `Doc`).  Read
 `Doc/genus3-nonhyperelliptic.md`, `Doc/genus4.md` and `Doc/adr-genus4.md`
 first: every convention that was measured and decided there is inherited
 here, not reopened -- the tuned representative (`Representative := "Tuned"`
@@ -104,7 +105,7 @@ contains none); no code is specified for it.
 | `Code/spec` | lists `petri.m` and `genus-general.m` |
 | `Code/hackobj.m` | attributes `TrianglePetriCase`, `TriangleNumericalCanonicalQuadrics`, `TriangleNumericalCanonicalCubics`, `TriangleGenusGeneralFormDegree` |
 | `Code/belyi_main.m` | genus `>= 5` branch after the genus-4 one; the genus `> 4` refusal is removed |
-| `Code/recognition.m` | expected: no change (the `DegreeBound` fallback and `rescale_ind := "Centred"` are already in from genus 4); audit `TriangleRescaleCoefficients` for more than two form groups (§5) |
+| `Code/recognition.m` | the Petri attribute added to the two dispatch conditions (§5); nothing else (the `DegreeBound` fallback, `rescale_ind := "Centred"` and `CentralPivot` are already in from genus 4) |
 | `Code/hyperelliptic.m` | `TriangleHyperellipticTest`: the hard-coded column window is replaced by the strided, measured window of the genus-3/4 code (§3a) |
 | `Tests/test_genus5_hyp_11T1.m` | genus 5 HYPERELLIPTIC: checks the dispatch does not take the new branch |
 | `Tests/test_genus5_trig_11T1.m` | genus 5 trigonal, closed form known (§7) |
@@ -293,44 +294,18 @@ to order 0, `x` and `y` get valuation 0, and the old test died inside
 `HypRelationKernel` now first checks that the echelonized basis vanishes
 to strictly increasing orders at the expansion point and otherwise errors
 with those orders and "raise prec".  `TrianglePetriTest` has the
-equivalent check on its coordinate valuations.
+same check on the orders of vanishing of its forms.
 
-**Column scaling in `SeriesKernel` (2026-11-12, forced by 11T6 member
-2; REMOVED the same day once the Petri rows went homogeneous -- see the
-ADR §3; the paragraph is kept as the record of what was learned).**  The coordinate series `x_i = f_i/f_g` converge only out to the
-nearest OTHER zero of the denominator form `f_g`, so their coefficients
-can grow like `R^-n` with `R` well inside the disc: on 11T6 member 2,
-`10^19` within 200 terms, `R ~ 0.74`, and the degree-3 monomial rows
-then span `10^17` across the 140-column window.  On such a matrix
-`NumericalKernel` returned dimension 31 at `eps = 10^-12`, 15 at
-`10^-20`, and refused at `10^(-prec/2)` with "Error in precision in
-numerical linear algebra".  Scaling column `n` by `r^n` leaves the left
-kernel unchanged -- `y M = 0` iff `y M D = 0` for invertible diagonal
-`D` -- and reads the relation on the circle of radius `r` instead of at
-radius 1.  `SeriesKernel` now chooses `r` as the reciprocal of the
-worst row's average growth per column (`r = 0.744` on that matrix,
-where every tolerance then gives 15) and applies it before the row
-normalization; for series whose coefficients do not grow, `r = 1` and
-nothing changes.  Two guards, both learned the hard way on the first
-suite run: the growth is measured from the first entry above `eps`
-times the row's maximum, because the rows `phi * B` of the map's joint
-system start with `ord_P(phi)` exact zeros and arithmetic dust of
-`10^-19` just before their content once gave a "growth" of `e^43` per
-column and a scale of `10^-19` that erased the window (three genus-3
-and genus-4 tests failed with residual 1); and `r` is capped so that
-`r^ncols >= eps`, since a scaling that pushes columns below the kernel
-tolerance leaves fewer informative columns than rows and manufactures
-kernel vectors.  A second estimator, the slope from the first significant
-entry to the row's maximum, over-reacted to a hundredfold rise over the
-first five columns of an otherwise flat row (`e^0.9` per column, held
-only by the cap); the one in place measures SUSTAINED growth, the
-largest entry of the last third of the window against the largest of
-the first third.  With the homogeneous rows of §3 the scaling is a
-safety net rather than the fix.  Every kernel in the package goes through
-`SeriesKernel`, so genus 3 and 4 inherit it; the fast suite was rerun
-on it (§8).  Member 1 of 11T6, with the same orders of vanishing, was
-fine without it only because its `f_5` keeps its other zeros farther
-out.
+**Column scaling in `SeriesKernel`: added and removed 2026-11-12.**
+On 11T6 member 2 the affine coordinates `x_i = f_i/f_g` converge only
+out to the nearest other zero of `f_g` (`R ~ 0.74`, coefficients of
+`10^19` within 200 terms), and the degree-3 kernel was unrecoverable at
+radius 1.  A column scaling `r^n` in `SeriesKernel` rescued it, but the
+real fix was to stop dividing by a form: the Petri rows went homogeneous
+(§3 step 0), after which the scaling no longer engaged anywhere and was
+removed.  `SeriesKernel` does no scaling.  The estimator's history and
+the reasons for removal are in `Doc/adr-series-stage-echelonization.md`
+§3.
 
 ## 4. `genus-general.m`: the equations in each case
 
@@ -410,9 +385,9 @@ in §4 is built from.
   (the remaining quadrics, then the cubics) is rescaled by the same
   `lambda` and then normalized by its own centred pivot.  This
   generalizes the genus-4 "quadric sets lambda, cubic gets its own
-  pivot" convention from two form groups to `dim I_2 + (g - 3)`;
-  `TriangleRescaleCoefficients` must be audited for that -- it is the
-  one place §2 expects a possible `recognition.m` touch.
+  pivot" convention from two form groups to `dim I_2 + (g - 3)`, with a
+  loop in the caller.  `TriangleRescaleCoefficients` only ever sees one
+  curve group, so it needs no audit (review, concern 1).
 - Multi-dimensional kernels are made canonical by RREF in monomial
   coordinates BEFORE recognition, so each row is a `K`-rational vector
   recognized independently.  No choice of basis is ever left to the
@@ -627,8 +602,10 @@ that the cheap step decides before anyone pays for the expensive one:
   orders `[0,1,2,3,5]` for both, transformation entries at most 10; the
   `11T1` controls reproduce their closed forms (pivots `[0,1,2,3,4]`
   and `[0,1,2,5,6]`); `11T5` is `"General"` for both members as before.
-  Member 2 needed one more fix, the column scaling in `SeriesKernel`
-  (§3a).  Fast suite green on all of it (593 s with the solver at two threads), and the three Stage-0 checks rerun once more after the switch to homogeneous rows and the final growth estimator: same verdicts everywhere, and on the homogeneous Petri rows the column scaling no longer engages at all.
+  Member 2 also needed the Petri rows built homogeneously (§3 step 0);
+  the column scaling tried first is gone (§3a).  Fast suite green on all
+  of it (593 s with the solver at two threads), and the three Stage-0
+  checks rerun after the final change: same verdicts everywhere.
 
   Two more facts from the hunt.  `PassportRepresentatives` is not
   deterministic across Magma sessions (three sessions gave three
@@ -698,9 +675,9 @@ that the cheap step decides before anyone pays for the expensive one:
   `zeta^(w_m - w_piv)` and leaves the map alone -- the same Belyi map in
   coordinates over `K(zeta_d)`.  `BelyiMapSanityCheck` PASSES on it;
   what fails is recognition at the degree bound, and since the fallback
-  only walks downward the run ends in a hard error.  (The rescaler's
-  comment that the branch is "resolved downstream by
-  BelyiMapSanityCheck" names the wrong mechanism.)  Not fixed here, not
+  only walks downward the run ends in a hard error.  (Until 2026-12-14 the
+  rescaler's comment said the branch was "resolved downstream by
+  BelyiMapSanityCheck"; it now points here.)  Not fixed here, not
   yet hit.  Should it bite, the fix is to make the accident impossible
   by construction: feed the `Xgcd` each curve row's ratios `c_m / c_piv`,
   of weight `w_m - w_piv` and free of any group scalar, alongside the

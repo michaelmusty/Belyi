@@ -16,7 +16,8 @@ remains: §0 says this spec succeeds `SPEC-genus4.md`, which lives in
 
 ## 1. Concerns
 
-1. **No `TriangleRescaleCoefficients` audit is needed (§2, §5).**  The
+1. **Folded into §2 and §5 of the spec (2026-12-14).  No
+   `TriangleRescaleCoefficients` audit is needed.**  The
    plan in §5 is right: hand the rescaler the first RREF quadric alone as
    the curve, then rescale every other quadric and cubic by the same
    `lambda` and normalize each by its own centred pivot.  That is what

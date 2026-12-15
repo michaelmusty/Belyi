@@ -83,12 +83,11 @@ intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::
   // should gcd = aut? (no 09/19/17, well maybe)
   // assert gcd eq aut;
   if gcd gt 1 then
-    // lambda^(1/gcd) below is determined only up to a gcd-th root of unity.
-    // We do not resolve the branch here; it is settled downstream by
-    // BelyiMapSanityCheck, which is what certifies the answer anyway.  (The
-    // commented-out assertion just above suggests the ambiguity is the
-    // automorphism group; it is left commented.)
-    vprintf Shimura : "WARNING: weight gcd is %o, so lambda^(1/%o) is determined only up to a %o-th root of unity; the branch is resolved downstream by BelyiMapSanityCheck.\n", gcd, gcd, gcd;
+    /* lambda^(1/gcd) is determined only up to a gcd-th root of unity.
+       Harmless when the gcd comes from an automorphism fixing P.  A
+       sparsity accident gives the same map over K(zeta): the sanity check
+       passes and recognition fails instead.  Doc/SPEC-genus5plus.md §9. */
+    vprintf Shimura : "WARNING: weight gcd is %o, so lambda^(1/%o) is determined only up to a %o-th root of unity; harmless if it comes from an automorphism, otherwise recognition may fail (SPEC-genus5plus §9).\n", gcd, gcd, gcd;
   end if;
   vprintf Shimura : "nonzero_inds = %o\ngcd = %o\nwts = %o\n", nonzero_inds, gcd, wts;
   wts_sum := &+[wts[i] : i in [1..#wts]];
