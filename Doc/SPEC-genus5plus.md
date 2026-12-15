@@ -544,6 +544,14 @@ the closed form asserted as in `test_genus4_hyp_9T1.m`:
 - a genus-2 map, since the suite has none and genus 2 is the smallest
   genus the test serves.
 
+**Status 2026-12-14.**  Genus 2 is covered by the three
+`test_genus2_fallback_*` tests.  The Weierstrass centre:
+`Tests/test_genus3_hyp_weierstrass_7T1.m` (y^7 = x(1-x), rotated so the
+expansion point is the Weierstrass point at infinity) passes.  The stride
+`e > 1`: `Tests/test_genus2_hyp_stride_6T14.m` showed the hyperelliptic path
+never worked there; two bugs fixed, the curve still wrong, parked --
+`Doc/issue-hyperelliptic-stride.md`.
+
 Run each at the precision its reference computation used; the point of
 these is routing and the relation count, not height.  Record the
 timings alongside the genus-5 ones and gate by the same criterion.

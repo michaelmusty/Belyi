@@ -95,6 +95,7 @@ run_magma_test Tests/test_carnoldi_belyi.m
 run_magma_test Tests/test_genusone_extra_zero.m
 run_magma_test Tests/test_genusone_aj.m
 run_magma_test Tests/test_genus3_hyp.m
+run_magma_test Tests/test_genus3_hyp_weierstrass_7T1.m   # centred at a Weierstrass point: the odd-model branch
 run_magma_test Tests/test_genus3_nonhyp_deg7.m # genus 3, not hyperelliptic: KMSV Example 5.27
 run_magma_test Tests/test_genus3_nonhyp_deg8.m
 run_magma_test Tests/test_genus3_nonhyp_9T27.m

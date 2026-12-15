@@ -135,8 +135,14 @@ intrinsic RiemannRochBasisHyperellipticAnalytic(m::RngIntElt, x_CC::RngSerLaurEl
   Delta := ContainingTriangleGroup(Gamma);
   phi, kappa := TrianglePhi(Delta);
   basis := [Parent(y_CC)!1];
-  // distinguish even and odd hyperelliptic cases
-  if Valuation(y_CC) eq -(2*g+1) then // this is the odd case TODO test this case
+  // distinguish even and odd hyperelliptic cases, by the valuation of y in
+  // the CURVE's local parameter w^e (e the stride at P), not in w
+  sigma := DefiningPermutation(Gamma);
+  e := DefiningABC(Gamma)[1] div #CycleDecomposition(sigma[1])[1];
+  error if Valuation(y_CC) mod e ne 0,
+      Sprintf("ord_w(y) = %o is not divisible by the stride %o", Valuation(y_CC), e);
+  vy := Valuation(y_CC) div e;
+  if vy eq -(2*g+1) then // the odd case (tested: Tests/test_genus3_hyp_weierstrass_7T1.m)
     for i in [1..Floor(m/2)] do
       Append(~basis, x_CC^i);
     end for;
@@ -145,7 +151,7 @@ intrinsic RiemannRochBasisHyperellipticAnalytic(m::RngIntElt, x_CC::RngSerLaurEl
         Append(~basis, x_CC^i*y_CC); 
       end for;
     end if;
-  elif Valuation(y_CC) eq -(g+1) then // this is the even case
+  elif vy eq -(g+1) then // this is the even case
     v,u := HyperellipticPolynomials(X_CC);
     Pow<xi> := LaurentSeriesRing(CC); // xi stands for x inverse, i.e., x^(-1)
     // TODO : Determine Precision to take...
@@ -169,7 +175,7 @@ intrinsic RiemannRochBasisHyperellipticAnalytic(m::RngIntElt, x_CC::RngSerLaurEl
       //print basis; // printing
     end for;
   else
-    error "what the heck? not even or odd?!?!";
+    error Sprintf("ord(y) = %o at P (in w^%o), neither -(2g+1) (odd model) nor -(g+1) (even model)", vy, e);
   end if;
   return basis;
 end intrinsic;
@@ -358,7 +364,8 @@ intrinsic TriangleHyperellipticNumericalCoefficients(Sk::SeqEnum, Gamma::GrpPSL2
     minval := Min([Valuation(f) : f in series]);
     printf "\tminval = %o\n", minval; // printing
     //M := Matrix([[Coefficient(f,e*n) : n in [minval..minval + #numbasis + #denombasis - 1]] : f in series]);
-    M := Matrix([[Coefficient(f,e*n) : n in [minval..minval + #numbasis + #denombasis + 10]] : f in series]);
+    // exponents minval + e*k: minval is already in w, so NOT e*n (equal only for e = 1)
+    M := Matrix([[Coefficient(f, minval + e*k) : k in [0..#numbasis + #denombasis + 10]] : f in series]);
     printf "\tnrows = %o, ncols = %o\n", Nrows(M), Ncols(M); // printing
     vprint Shimura : "\tComputing numerical kernel...";
     kerphi := NumericalKernel(M : Epsilon := eps);

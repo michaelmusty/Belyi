@@ -1,0 +1,6 @@
+# Rerun 2026-12-14: the two jobs that failed at startup (.sig race), and the
+# suite after the Magma 2.30 fix in triangle.m and the hyperelliptic changes.
+suite         25   ! sh Tests/run_tests.sh
+g5gen_m2_p60  45   member:=2 prec:=60 verbose:=1 Tests/test_genus5_general_11T5.m
+g6trig_p40    35   prec:=40 Tests/test_genus6_trig_13T1.m
+# (11T5 member 1 at prec 80, verbose, was started by hand, 2026-12-14)

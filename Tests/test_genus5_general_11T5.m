@@ -12,12 +12,14 @@
 // across sessions); they are PassportRepresentatives(TransitiveGroup(11, 5)
 // : genus := 5) after SetSeed(1), as in Code/petri_stage0.m, Magma 2.29-9.
 //
-// member:=<1|2> and prec:=<n> on the command line (server measurement);
+// member:=<1|2>, prec:=<n> and verbose:=<level> on the command line (server
+// measurement; verbose:=1 shows the recognized coefficients and each stage);
 // no closed form is known, so the sanity check is the referee.
 
 AttachSpec("Code/spec");
 prec := assigned prec select StringToInteger(prec) else 60;
 member := assigned member select StringToInteger(member) else 1;
+if assigned verbose then SetVerbose("Shimura", StringToInteger(verbose)); end if;
 
 S11 := Sym(11);
 triples := [
