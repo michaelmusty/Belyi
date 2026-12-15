@@ -118,7 +118,7 @@ series stage and closed-form checks included; solver at 2 threads):
 | test | curve | prec | wall time | result |
 |---|---|---|---|---|
 | `test_genus5_hyp_11T1.m` | `y^11 = x(1-x)`, hyperelliptic | 40 / 60 | 450 s / 1179 s | pass / pass |
-| `test_genus5_trig_11T1.m` | `y^11 = x(1-x)^2`, trigonal | 30 (laptop) / 40 / 60 | 180 s / 458 s / TODO | pass / pass / TODO |
+| `test_genus5_trig_11T1.m` | `y^11 = x(1-x)^2`, trigonal | 30 (laptop) / 40 / 60 | 180 s / 458 s / 1206 s | pass / pass / pass |
 | `test_genus5_general_11T5.m` | PSL(2,11), general | 60 / 80 | 3963 s / TODO | spurious fit, member 1 / TODO |
 | `test_genus6_hyp_13T1.m` | `y^13 = x(1-x)`, hyperelliptic | 40 | 1109 s | pass |
 | `test_genus6_trig_13T1.m` | `y^13 = x(1-x)^2`, trigonal | 40 / 60 | TODO / 3669 s | TODO / pass |

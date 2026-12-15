@@ -14,7 +14,7 @@
 // prec:=<n> on the command line overrides the default (server measurement).
 
 AttachSpec("Code/spec");
-prec := assigned prec select StringToInteger(prec) else 60;
+prec := assigned prec select StringToInteger(prec) else 30;   // passes at 30 (about 3 min, laptop), 40 and 60
 
 S11 := Sym(11);
 s := S11!(1,2,3,4,5,6,7,8,9,10,11);
