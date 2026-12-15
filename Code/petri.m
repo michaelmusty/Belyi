@@ -293,6 +293,7 @@ intrinsic TrianglePetriTest(Sk::SeqEnum, Gamma::GrpPSL2Tri) -> MonStgElt, SeqEnu
   if rank eq nI3 then
     petri_case := "General";
   elif rank eq nI3 - (gg - 3) then
+    // TODO: at g = 6 decide trigonal vs plane quintic, and give the plane model (Doc/genus-general.md, Known limitations)
     petri_case := gg eq 6 select "Exceptional" else "Trigonal";
     // isolate the g-3 missing cubics: reduce the degree-3 kernel modulo the
     // RREF basis of S_1 * I_2, drop what vanishes, RREF the survivors

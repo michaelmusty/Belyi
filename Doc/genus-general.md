@@ -155,10 +155,26 @@ field, with large heights.
 - **Hyperelliptic maps with stride `e > 1`** (expansion point in a short
   cycle of `sigma_0`) do not work: the curve comes out wrong.  Pre-existing;
   two bugs fixed, the rest parked in `Doc/issue-hyperelliptic-stride.md`.
-- **Trigonal vs plane quintic at genus 6** is not decided by the classifier;
-  both are `"Exceptional"` and take the same recipe (spec §1).  A lead, not
-  verified: the Veronese ideal contains rank-3 quadrics, a quartic scroll's
-  quadrics are believed to have rank at least 4.
+- **TODO: plane model for smooth plane quintics (genus 6).**  The
+  classifier does not decide trigonal vs plane quintic; both are
+  `"Exceptional"` and take the same recipe (spec §1), so even the Klein
+  quintic comes out as 6 quadrics and 3 cubics in `P^5`.  Wanted, as a
+  post-processing step on the exact curve in `TriangleMakeBelyiMap`:
+  1. decide the case: the curve is a plane quintic iff it has a `g^2_5`
+     (equivalently a theta characteristic with `h^0 = 3`, since `K = 2H`),
+     iff the quadrics cut out a Veronese surface rather than a quartic
+     scroll (the scroll is ruled by lines, the Veronese surface has none);
+  2. for a plane quintic, return the plane model and `phi` on it.  The
+     Veronese surface is isomorphic to `P^2` over the field of definition
+     (`O(2)` and the anticanonical `O(3)` are defined there, hence `O(1)`).
+     Routes: Magma's `Genus6GonalMap` / `Genus6PlaneCurveModel` (names from
+     memory, not checked); projection from the plane of a conic on the
+     surface; or writing the quadrics as the 2x2 minors of a symmetric 3x3
+     matrix of linear forms.
+  `test_genus6_quintic_13T1.m` and `test_genus6_trig_13T1.m` would then
+  assert the two cases and the quintic `x^4 y + y^4 z + z^4 x`.  (An
+  earlier lead here, rank-3 quadrics, is wrong: quartic scrolls contain
+  rank-3 quadrics too.)
 - **Curve checks.**  `IsNonsingular` and `Genus` on curves in `P^(g-1)`
   have not been timed separately; spec §9 allows moving them behind
   `RUNSLOW` if they dominate.
