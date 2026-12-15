@@ -13,7 +13,11 @@
 # with C-a d.  MAGMA overrides the magma binary.
 #
 # Jobs file: one job per line, `name  minutes  magma arguments...`, run as
-# `magma -b <arguments>` from the repository root; # starts a comment.
+# `magma -bn <arguments>` from the repository root; # starts a comment.
+# -n skips the startup file (~/.magmarc): the jobs attach Code/spec
+# themselves, and parallel startups that each attach other packages race to
+# rebuild those packages' .sig files.  Code/spec is compiled once, before
+# any lane starts, for the same reason.
 # Arguments starting with ! are a shell command instead (no single quotes).
 # A job PASSes when its log says ALL TESTS PASSED (or, for the suite, has
 # PASS lines and no FAIL line).
@@ -46,6 +50,12 @@ start() {
     [ -x Cext/makek_relfinder ] && MAKEK_RELFINDER_BIN=$ROOT/Cext/makek_relfinder
 
     mkdir -p "$LOGS/lanes" Runs/checkpoints
+    # compile the package once, so the lanes do not race to write .sig files
+    printf 'AttachSpec("Code/spec");\nquit;\n' > "$LOGS/lanes/warmup.m"
+    if ! "$MAGMA" -bn "$LOGS/lanes/warmup.m" < /dev/null > "$LOGS/lanes/warmup.log" 2>&1 \
+       || grep -q "rror" "$LOGS/lanes/warmup.log"; then
+        echo "attaching Code/spec failed; see $LOGS/lanes/warmup.log"; exit 1
+    fi
     rm -f "$LOGS"/lanes/lane*.sh
     echo "# started $(date) on $(hostname): $jobs, $LANES lanes x $THREADS threads" >> "$LOGS/summary.txt"
 
@@ -71,7 +81,7 @@ start() {
         while read -r name est args; do
             case "$args" in
                 '!'*) run="sh -c '${args#!}'" ;;
-                *) run="'$MAGMA' -b $args" ;;
+                *) run="'$MAGMA' -bn $args" ;;
             esac
             cat >> "$f" <<EOF
 t0=\$(date +%s)
