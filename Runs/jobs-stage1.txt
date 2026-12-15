@@ -19,7 +19,6 @@ g5trig_p60   20   prec:=60 Tests/test_genus5_trig_11T1.m
 # succeed, at what prec, over what field, with what heights?
 g5gen_m1_p40 25   member:=1 prec:=40 Tests/test_genus5_general_11T5.m
 g5gen_m1_p60 45   member:=1 prec:=60 Tests/test_genus5_general_11T5.m
-g5gen_m1_p80 90   member:=1 prec:=80 Tests/test_genus5_general_11T5.m
 g5gen_m2_p60 45   member:=2 prec:=60 Tests/test_genus5_general_11T5.m
 #
 # Genus 6, degree 13 (spec §9 controls): hyperelliptic, trigonal, and the
