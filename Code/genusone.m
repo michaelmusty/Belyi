@@ -268,6 +268,7 @@ intrinsic TriangleAJSegment(aCC::FldComElt, bCC::FldComElt, Gamma::GrpPSL2Tri, S
    segment through known geometry this is a single piece, a single chart.}
 
   CC := Parent(aCC);
+  bCC := CC!bCC;  // callers mix fields (CC!0 with ComplexValue(w)); the stack below needs one universe
   DDs := Gamma`TriangleDDs;
   Delta := ContainingTriangleGroup(Gamma);
   rho := Max([Abs(z) : z in FundamentalDomain(Delta, DD)]);
@@ -282,10 +283,23 @@ intrinsic TriangleAJSegment(aCC::FldComElt, bCC::FldComElt, Gamma::GrpPSL2Tri, S
   // piece is accepted when both ends lie within rho*(1+slack) of a chart
   // centre.  The slack matters: a path through a vertex at distance exactly
   // rho from the charts on one side leaves the far end of the straddling
-  // piece just outside radius rho however finely the path is cut, and the
-  // chart series still converge there (the charts are holomorphic on the
-  // whole unit disc), at the cost of a few digits.
-  slack := RealField(CC)!1/100;
+  // piece just outside radius rho however finely the path is cut.  The
+  // excess is proportional to the length of the piece, so a small slack is
+  // reached after a few more bisections, and the chart series still
+  // converge there (the charts are holomorphic on the whole unit disc).
+  //
+  // The slack is tied to the precision.  The series carry about
+  // N = prec*Log(10)/(-Log(rho)) terms (rho^N ~ 10^-prec), and evaluating
+  // at radius rho*(1+slack) multiplies the truncation error by about
+  // (1+slack)^N.  With slack = -2*Log(rho)/prec that factor is about 10^2:
+  // two digits, whatever rho is.  It also keeps the threshold below 1 (the
+  // edge of every chart) for rho close to 1, where a fixed relative slack
+  // would accept every piece.
+  RR := RealField(CC);
+  error if rho ge 1, "fundamental domain is not inside the unit disc";
+  slack := -2*Log(RR!rho)/prec;
+  thr := rho*(1 + slack);
+  assert thr lt 1;
   piece := function(p, q)
     mred, delta := FDReduce(DD!((p+q)/2), Gamma);
     // convention check: delta must be the element carrying the input to
@@ -302,16 +316,24 @@ intrinsic TriangleAJSegment(aCC::FldComElt, bCC::FldComElt, Gamma::GrpPSL2Tri, S
         best := r; jj := j;
       end if;
     end for;
-    if best ge rho*(1 + slack) then
+    if best ge thr then
       return false, CC!0;
     end if;
     return true, Evaluate(Sk1int[jj], locc(qr, jj)) - Evaluate(Sk1int[jj], locc(pr, jj));
   end function;
+  // Two guards: depth (a piece that never becomes coverable) and the total
+  // number of pieces tried (a path that is coverable only in very many
+  // pieces, e.g. one running along the edge of the disc).
+  maxpieces := 4096;
+  npieces := 0;
   total := CC!0;
   stack := [<aCC, bCC, 0>];
   while #stack gt 0 do
     p, q, depth := Explode(stack[#stack]);
     Prune(~stack);
+    npieces +:= 1;
+    error if npieces gt maxpieces,
+      Sprintf("integration path needs more than %o pieces to be covered by the expansion charts", maxpieces);
     ok, val := piece(p, q);
     if ok then
       total +:= val;
