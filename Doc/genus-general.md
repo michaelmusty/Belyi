@@ -8,7 +8,6 @@ Stage-0 history, is `Doc/SPEC-genus5plus.md`; the decisions that changed
 shared code are in `Doc/adr-series-stage-echelonization.md` and
 `Doc/adr-rescaling-factor.md`.
 
-*Draft, 2026-12-14.  Gaps marked TODO wait on the 11T5 reference runs.*
 
 ## What was added
 
@@ -115,7 +114,10 @@ about 22-digit denominators, `phi` with coefficients of about 50 digits.
 Prec 80 carries about 64 digits per coefficient, two rationals each over a
 quadratic field, so it is close to the minimum; a shorter model (the
 LLL-short representative, spec §9) would lower the heights.  Magma CPU time
-4329 s.  TODO: member 2 (expected: the conjugate map).
+4329 s.  **Member 2 also passes at prec 80**, over the same field, with
+the same denominators turning up (e.g. `86711991961`), as expected of the
+conjugate map.  (Its prec-60 run was interrupted by accident, after
+recognizing `Q(sqrt(-11))`; whether it needs less than prec 80 is open.)
 
 ## What was verified
 
@@ -124,21 +126,32 @@ series stage and closed-form checks included; solver at 2 threads):
 
 | test | curve | prec | wall time | result |
 |---|---|---|---|---|
-| `test_genus5_hyp_11T1.m` | `y^11 = x(1-x)`, hyperelliptic | 40 / 60 | 450 s / 1179 s | pass / pass |
-| `test_genus5_trig_11T1.m` | `y^11 = x(1-x)^2`, trigonal | 30 (laptop) / 40 / 60 | 180 s / 458 s / 1206 s | pass / pass / pass |
+| `test_genus5_hyp_11T1.m` | `y^11 = x(1-x)`, hyperelliptic | 30 / 40 / 60 | 250 s / 450 s / 1179 s | pass / pass / pass |
+| `test_genus5_trig_11T1.m` | `y^11 = x(1-x)^2`, trigonal | 30 / 40 / 60 | 286 s / 458 s / 1206 s | pass / pass / pass |
 | `test_genus5_general_11T5.m` | PSL(2,11), general, member 1 | 60 / 80 | 3963 s / under 45 min | spurious fit / pass, over `Q(sqrt(-11))` |
-| `test_genus6_hyp_13T1.m` | `y^13 = x(1-x)`, hyperelliptic | 40 | 1109 s | pass |
-| `test_genus6_trig_13T1.m` | `y^13 = x(1-x)^2`, trigonal | 40 / 60 | TODO / 3669 s | TODO / pass |
-| `test_genus6_quintic_13T1.m` | Klein quintic | 40 / 60 | 1388 s / 3547 s | pass / pass |
+| `test_genus5_general_11T5.m` | member 2 | 80 | about 45 min | pass, over `Q(sqrt(-11))` |
+| `test_genus6_hyp_13T1.m` | `y^13 = x(1-x)`, hyperelliptic | 30 / 40 | 625 s / 1109 s | pass / pass |
+| `test_genus6_trig_13T1.m` | `y^13 = x(1-x)^2`, trigonal | 30 / 40 / 60 | 887 s / 1488 s / 3669 s | pass / pass / pass |
+| `test_genus6_quintic_13T1.m` | Klein quintic | 30 / 40 / 60 | 820 s / 1388 s / 3547 s | pass / pass / pass |
 | `test_genus3_hyp_weierstrass_7T1.m` | `y^7 = x(1-x)`, Weierstrass centre | 40 | 28 s (laptop) | pass |
 
 (The "BelyiMap took" lines in the logs are Magma CPU time, which runs ahead
 of wall time here.)
-TODO: which tests go in the fast suite and which behind `RUNSLOW`.
+**In the suite.**  Fast group: the genus-5 hyperelliptic and trigonal tests
+(about 4-5 min each).  `RUNSLOW`: the three genus-6 tests (10-15 min
+each).  Not in the suite: the 11T5 test, a reference computation run by
+hand (about 45 min at prec 80).  The trigonal test covers almost all of the
+general branch's code (the general case is the trigonal one without the
+cubics); what 11T5 adds is a general curve end to end, over a quadratic
+field, with large heights.
 
 ## Known limitations
 
 - **11T5 heights** are large (about 50 digits in `phi`) and need prec 80 (above).
+- **No cheap Petri-general test.**  11T5 takes 45 minutes, and the cyclic
+  passports supply only hyperelliptic and trigonal curves (spec §7).  Wanted:
+  a small Petri-general genus-5 passport, e.g. in degree 12, defined over
+  `Q` or a small field, for `RUNSLOW`.
 - **Hyperelliptic maps with stride `e > 1`** (expansion point in a short
   cycle of `sigma_0`) do not work: the curve comes out wrong.  Pre-existing;
   two bugs fixed, the rest parked in `Doc/issue-hyperelliptic-stride.md`.

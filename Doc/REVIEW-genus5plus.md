@@ -142,4 +142,12 @@ coordinate series `f_i/f_g` converge only out to the nearest other zero
 of `f_g`, and the degree-3 rows then span `10^17` -- fixed by an
 automatic column scaling in `SeriesKernel` (§3a).  11T6 members 1 and 2
 are Petri-General; the column scaling was then removed once the Petri
-rows went homogeneous (ADR §3, §4).  Stage 1 is next.
+rows went homogeneous (ADR §3, §4).
+
+Stage 1 is done (2026-12-14/15): `Code/genus-general.m`; the 11T1 and 13T1
+controls pass at prec 30 in genus 5 and 6, the Klein quintic included; both
+members of 11T5 are recognized over `Q(sqrt(-11))` at prec 80.  Results,
+timings and the suite split in `Doc/genus-general.md`; the rescaler change
+it forced in `Doc/adr-rescaling-factor.md`.  Still open: a cheap
+Petri-general test, and the hyperelliptic stride issue
+(`Doc/issue-hyperelliptic-stride.md`).

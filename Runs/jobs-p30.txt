@@ -1,6 +1,0 @@
-# Does prec 30 suffice?  The lowest passing prec becomes each test's default.
-g5hyp_p30       5   prec:=30 Tests/test_genus5_hyp_11T1.m
-g5trig_p30      5   prec:=30 Tests/test_genus5_trig_11T1.m
-g6hyp_p30      12   prec:=30 Tests/test_genus6_hyp_13T1.m
-g6trig_p30     15   prec:=30 Tests/test_genus6_trig_13T1.m
-g6quintic_p30  15   prec:=30 Tests/test_genus6_quintic_13T1.m

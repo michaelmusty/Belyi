@@ -1,4 +1,8 @@
 // Genus 5, Petri-GENERAL: three quadrics in P^4 and nothing else.
+//
+// A REFERENCE COMPUTATION, not in Tests/run_tests.sh: about 45 min at prec 80
+// on the server.  Run it by hand after changes to recognition or the map
+// stage.  A cheaper Petri-general test is wanted (Doc/genus-general.md).
 // Doc/SPEC-genus5plus.md §7, §8 (the Stage-1 reference computation).
 //
 // 11T5 = PSL(2,11), degree 11, the one genus-5 passport, of size 2.  The two

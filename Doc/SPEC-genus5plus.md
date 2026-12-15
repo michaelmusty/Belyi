@@ -834,6 +834,14 @@ that the cheap step decides before anyone pays for the expensive one:
 
 ## 10. Stage 1: order of work and estimates
 
+**Done 2026-12-14/15** -- results in `Doc/genus-general.md`.  The plan below
+is kept as written.  Measured against it: the full genus-5 tests take 4-5
+minutes at prec 30 on the server (genus 6: 10-15), not 10-25; prec 30, not
+40-60, suffices for every control; 11T5 needed prec 80, as the "Risks"
+paragraph allowed.  `Genus` and `IsNonsingular` were not timed on their
+own; every passing run finished in the times above, while runs with
+spurious coefficients stalled for an hour in the curve checks.
+
 *Written 2026-11-12 after Stage 0, from measured times: degree-11 series
 stage 128-148 s at prec 30 with the solver at four threads, about 200 s
 at two; hyperelliptic test 23-25 s; Petri test 28-36 s; degree 13 at
