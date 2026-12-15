@@ -29,10 +29,10 @@ end intrinsic;
 
 // TODO: Make sure TriangleRescaleCoefficients works for genus one.
 // Once it does, delete previous rescaling functions
-intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::SeqEnum : rescale_ind := 0) -> Any
+intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::SeqEnum : rescale_ind := 0, extra_curve := []) -> Any
   {Given a GrpPSL2Tri Gamma, and SeqEnums coeffs and vals, return the rescaling factor lamba, as well as the rescaled coefficients.  coeffs should be of the form [curve_coeffs, num_coeffs, denom_coeffs], and vals [curve_vals, num_vals, denom_vals].
 
-   NOTE that lambda is built from num_coeffs cat denom_coeffs ALONE; the curve is merely rescaled by it afterwards.  That is deliberate and load bearing.  Lambda only has to track the torus, so it may be read from any group -- but it MUST be read from one whose weight gcd is 1, since from a group of gcd > 1 the coefficients at offsets not divisible by the gcd need a root of lambda and leave K entirely.  The map's weights are usually consecutive while the curve's need not be: the KMSV plane quartic of genus 3, for instance, is even in its second coordinate, so all of its weights are even.
+   NOTE that lambda is built from num_coeffs cat denom_coeffs ALONE; the curve is merely rescaled by it afterwards.  That is deliberate and load bearing.  (The one exception: when neither has a nonzero weight-zero coefficient, lambda is read from ratios within the map AND the curve, over weight differences; extra_curve, a list of <coeffs, vals> for curve generators the caller rescales itself, is consulted there too and nowhere else.  curve_coeffs and each extra_curve entry must be ONE equation, since each has its own unknown scalar.  Doc/adr-rescaling-factor.md.)  Lambda only has to track the torus, so it may be read from any group -- but it MUST be read from one whose weight gcd is 1, since from a group of gcd > 1 the coefficients at offsets not divisible by the gcd need a root of lambda and leave K entirely.  The map's weights are usually consecutive while the curve's need not be: the KMSV plane quartic of genus 3, for instance, is even in its second coordinate, so all of its weights are even.
 
    rescale_ind names, for each of curve/num/denom, the index of the coefficient to normalize that list by.  Leave it 0 -- the default -- to normalize by the FINAL entry of each list, which is what genus 1, genus 2 and the hyperelliptic path have always done and what their monomial orderings assume.  Pass [i_curve, i_num, i_denom] to name the indices explicitly, with an entry 0 meaning "the final entry of that list"; a caller whose final coefficient may vanish should pass the index of one that does not.  Pass "Centred" to normalize each list by a nonzero coefficient whose weight is nearest the CENTRE of that list's nonzero weight range (ties to the larger modulus): after the torus is undone each coefficient is (c_j/c_piv) * alpha^(w_j - w_piv) for an algebraic alpha, so its height grows like |w_j - w_piv| times the height of alpha, and a pivot at one extreme of the range roughly doubles the worst case.  Genus 3 and genus 4 use "Centred"; measured on 9T27 in each genus it brought the heights down by a third to a half and turned failed recognitions into passes.}
   g := Genus(Gamma);
@@ -82,16 +82,9 @@ intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::
   gcd, wts := Xgcd(nonzero_vals);
   // should gcd = aut? (no 09/19/17, well maybe)
   // assert gcd eq aut;
-  if gcd gt 1 then
-    // lambda^(1/gcd) below is determined only up to a gcd-th root of unity.
-    // We do not resolve the branch here; it is settled downstream by
-    // BelyiMapSanityCheck, which is what certifies the answer anyway.  (The
-    // commented-out assertion just above suggests the ambiguity is the
-    // automorphism group; it is left commented.)
-    vprintf Shimura : "WARNING: weight gcd is %o, so lambda^(1/%o) is determined only up to a %o-th root of unity; the branch is resolved downstream by BelyiMapSanityCheck.\n", gcd, gcd, gcd;
-  end if;
   vprintf Shimura : "nonzero_inds = %o\ngcd = %o\nwts = %o\n", nonzero_inds, gcd, wts;
   wts_sum := &+[wts[i] : i in [1..#wts]];
+  ratio_fallback := false;
   lambda := &*[all_coeffs[nonzero_inds[i]]^wts[i] : i in [1..#nonzero_inds]];
   if wts_sum ne 0 then
     if 0 in nonzero_vals then
@@ -99,11 +92,38 @@ intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::
       lambda := lambda*all_coeffs[nonzero_inds[ind]]^(-wts_sum);
       wts[ind] +:= -wts_sum; // FIXME maybe -- no test currently reaches this line
     else
-      // lambda is read from num cat denom alone, so it is one of THOSE two
-      // that lacks a weight-zero coefficient; the curve is not consulted.
-      // Affine input supplies it as the constant term.
-      error Sprintf("Unable to create rescaling factor! No nonzero coefficient of weight zero in the numerator or the denominator (the curve is not consulted for lambda).  Numerator weights: %o.  Denominator weights: %o.", num_vals, denom_vals);
+      /* No weight-zero coefficient.  Read lambda from ratios within each
+         EQUATION (the map's A and B together; each curve generator), which
+         cancel its unknown scalar, over weight differences pooled across
+         all of them.  Doc/adr-rescaling-factor.md. */
+      rdata := [];   // <ratio, weight difference>
+      for eqn in [<all_coeffs, all_vals>, <curve_coeffs, curve_vals>] cat [<x[1], x[2]> : x in extra_curve] do
+        einds := [i : i in [1..#eqn[1]] | Abs(eqn[1][i]) gt eps];
+        if #einds lt 2 then continue; end if;
+        ip := einds[1];
+        for i in einds do
+          if Abs(eqn[1][i]) gt Abs(eqn[1][ip]) then ip := i; end if;
+        end for;
+        for i in einds do
+          if eqn[2][i] ne eqn[2][ip] then
+            Append(~rdata, <eqn[1][i]/eqn[1][ip], eqn[2][i] - eqn[2][ip]>);
+          end if;
+        end for;
+      end for;
+      error if #rdata eq 0,
+          Sprintf("Unable to create rescaling factor! No weight-zero coefficient in the numerator or the denominator, and no weight differences in the map or the curve.  Numerator weights: %o.  Denominator weights: %o.", num_vals, denom_vals);
+      gcd, wts := Xgcd([x[2] : x in rdata]);
+      ratio_fallback := true;
+      lambda := &*[rdata[k][1]^wts[k] : k in [1..#rdata]];
+      vprintf Shimura : "no weight-zero coefficient: lambda read from %o ratios of the map and the curve; weight-difference gcd %o\n", #rdata, gcd;
     end if;
+  end if;
+  if gcd gt 1 then
+    /* lambda^(1/gcd) is determined only up to a gcd-th root of unity.
+       Harmless when the gcd comes from an automorphism fixing P.  A
+       sparsity accident gives the same map over K(zeta): the sanity check
+       passes and recognition fails instead.  Doc/SPEC-genus5plus.md §9. */
+    vprintf Shimura : "WARNING: weight gcd is %o, so lambda^(1/%o) is determined only up to a %o-th root of unity; harmless if it comes from an automorphism, otherwise recognition may fail (SPEC-genus5plus §9).\n", gcd, gcd, gcd;
   end if;
   lambda := lambda^(1/gcd);
   // lambda := lambda^(1/aut);
@@ -138,8 +158,11 @@ intrinsic TriangleRescaleCoefficients(Gamma::GrpPSL2Tri, coeffs::SeqEnum, vals::
   for i in [1..#num_coeffs] do
     num_coeffs[i] := num_coeffs[i]/lc_num;
   end for;
-  // assign attribute TriangleNewtonRescalingData for NewtonGenusOne
-  Gamma`TriangleNewtonRescalingData := [* gcd, wts, nonzero_inds, nonzero_vals *];
+  // assign attribute TriangleNewtonRescalingData for NewtonGenusOne; not after
+  // the ratio fallback, whose wts are not indexed by nonzero_inds
+  if not ratio_fallback then
+    Gamma`TriangleNewtonRescalingData := [* gcd, wts, nonzero_inds, nonzero_vals *];
+  end if;
   // assign data to Gamma
   Gamma`TriangleNumericalCurveCoefficients := curve_coeffs;
   Gamma`TriangleNumericalBelyiMapLeadingCoefficient := lc;
@@ -672,7 +695,8 @@ intrinsic TriangleRecognizeAlgebraicCoefficients(Gamma::GrpPSL2Tri : DegreeBound
   elif ((Genus(Gamma) eq 2)
         or (assigned Gamma`TriangleIsHyperelliptic and Gamma`TriangleIsHyperelliptic)
         or (assigned Gamma`TriangleIsGenus3NonHyperelliptic and Gamma`TriangleIsGenus3NonHyperelliptic)
-        or (assigned Gamma`TriangleIsGenus4Canonical and Gamma`TriangleIsGenus4Canonical)) then
+        or (assigned Gamma`TriangleIsGenus4Canonical and Gamma`TriangleIsGenus4Canonical)
+        or (assigned Gamma`TriangleCanonicalGeneratorDegrees)) then
     vprint Shimura : "Looking for coefficient to recognize number field...";
     Kbool := false;
     curve_coeffs := Gamma`TriangleNumericalCurveCoefficients;
@@ -1104,6 +1128,55 @@ intrinsic TriangleMakeBelyiMap(Gamma::GrpPSL2Tri) -> Any
     Aq := Hom(num_coeffs, qdmons, dq);
     Bq := Hom(denom_coeffs, qdmons, dq);
     phi := (KXq!lc)*(KXq!(-Aq/Bq));
+    sane := BelyiMapSanityCheck(Gamma`TriangleSigma, X, phi);
+    Gamma`TriangleBelyiMap := phi; // before error for debugging
+    if not sane then
+      print X, phi;
+      error "FAILED SANITY CHECK!";
+    end if;
+  elif assigned Gamma`TriangleCanonicalGeneratorDegrees then
+    /* Genus >= 5, not hyperelliptic: the canonical curve in P^(g-1), cut out
+       by the generators of genus-general.m.  The curve list is their
+       coefficient lists in order, each indexed by CanonicalMonomials(g, deg);
+       affine x_i = f_i/f_g homogenizes as xc_i/xc_g.  SPEC-genus5plus §5a. */
+    lc := leading_coeff;
+    gg := genus;
+    gdeg := Gamma`TriangleCanonicalGeneratorDegrees;
+    dq := Gamma`TriangleFormDegree;
+    PPg := ProjectiveSpace(K, gg - 1);
+    Rg := CoordinateRing(PPg);
+    Hom := func<cfs, mons, deg | &+[cfs[i]*&*[Rg.j^(mons[i][j]) : j in [1..gg-1]]*Rg.gg^(deg - &+mons[i])
+                                     : i in [1..#mons]]>;
+    forms := [];
+    pos := 0;
+    for dg in gdeg do
+      mons := CanonicalMonomials(gg, dg);
+      error if pos + #mons gt #curve_coeffs,
+          Sprintf("the curve has %o coefficients, too few for generators of degrees %o", #curve_coeffs, gdeg);
+      Append(~forms, Hom(curve_coeffs[pos+1..pos+#mons], mons, dg));
+      pos +:= #mons;
+    end for;
+    error if pos ne #curve_coeffs,
+        Sprintf("the curve has %o coefficients, expected %o for generators of degrees %o", #curve_coeffs, pos, gdeg);
+    vprintf Shimura : "Building the canonical model in P^%o from %o forms of degrees %o...\n", gg - 1, #forms, gdeg;
+    X := Curve(PPg, forms);
+    vprintf Shimura : "\tIsNonsingular...\n";
+    error if not IsNonsingular(X),
+        "the recovered canonical model is singular; raise prec";
+    vprintf Shimura : "\tGenus...\n";
+    gX := Genus(X);
+    error if gX ne gg,
+        Sprintf("the recovered canonical model has genus %o, not %o; raise prec", gX, gg);
+    Gamma`TriangleBelyiCurve := X;
+    KXg := FunctionField(X);
+    dmons := CanonicalMonomials(gg, dq);
+    error if #num_coeffs ne #dmons or #denom_coeffs ne #dmons,
+        Sprintf("expected %o numerator and denominator coefficients, got %o and %o",
+                #dmons, #num_coeffs, #denom_coeffs);
+    // phi = lc*(-A)/B, the convention of the genus-4 branch above
+    Ag := Hom(num_coeffs, dmons, dq);
+    Bg := Hom(denom_coeffs, dmons, dq);
+    phi := (KXg!lc)*(KXg!(-Ag/Bg));
     sane := BelyiMapSanityCheck(Gamma`TriangleSigma, X, phi);
     Gamma`TriangleBelyiMap := phi; // before error for debugging
     if not sane then

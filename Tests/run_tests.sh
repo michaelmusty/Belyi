@@ -95,6 +95,7 @@ run_magma_test Tests/test_carnoldi_belyi.m
 run_magma_test Tests/test_genusone_extra_zero.m
 run_magma_test Tests/test_genusone_aj.m
 run_magma_test Tests/test_genus3_hyp.m
+run_magma_test Tests/test_genus3_hyp_weierstrass_7T1.m   # centred at a Weierstrass point: the odd-model branch
 run_magma_test Tests/test_genus3_nonhyp_deg7.m # genus 3, not hyperelliptic: KMSV Example 5.27
 run_magma_test Tests/test_genus3_nonhyp_deg8.m
 run_magma_test Tests/test_genus3_nonhyp_9T27.m
@@ -106,6 +107,9 @@ run_magma_test Tests/test_degreebound_fallback.m    # 9T6 with DegreeBound := 4:
 run_magma_test Tests/test_genus2_fallback_real_quadratic.m   # 7T6-7_7_3.2.2-c: real Q(sqrt 7); only the height gate can reject Q
 run_magma_test Tests/test_genus2_fallback_curve_over_Q.m     # 7T7-7_4.3_4.3-c: curve over Q, map over Q(i); the shape of the bug
 run_magma_test Tests/test_genus2_fallback_large_heights.m    # 7T6-7_7_3.2.2-b: Q(sqrt 21), 12-digit heights, the leading coefficient
+# genus >= 5 (genus-general.m, petri.m), prec 30: about 4-5 min each on the server
+run_magma_test Tests/test_genus5_hyp_11T1.m         # hyperelliptic: must NOT take the Petri branch
+run_magma_test Tests/test_genus5_trig_11T1.m        # trigonal: quadrics + cubics, the rescaler fallback
 if [ -n "${MAKEK_RELFINDER_BIN:-}" ] && [ -x "$MAKEK_RELFINDER_BIN" ]; then
     run_magma_test Tests/test_makek_relfinder.m
 else
@@ -116,10 +120,17 @@ if [ -n "$RUNSLOW" ]; then
     run_magma_test Tests/test_powser_consistency.m
     run_magma_test Tests/test_certified_belyi.m
     run_magma_test Tests/test_genus4_nonhyp_9T27.m   # genus 4, over Q, prec 80: ~6 min on its own
+    # genus 6, degree 13, prec 30: 10-15 min each on the server
+    run_magma_test Tests/test_genus6_hyp_13T1.m
+    run_magma_test Tests/test_genus6_trig_13T1.m
+    run_magma_test Tests/test_genus6_quintic_13T1.m  # the Klein quintic, a smooth plane quintic
 else
     echo "SKIP: Tests/test_powser_consistency.m (slow; set RUNSLOW=1)"
     echo "SKIP: Tests/test_genus4_nonhyp_9T27.m (slow; set RUNSLOW=1)"
+    echo "SKIP: Tests/test_genus6_*_13T1.m (slow; set RUNSLOW=1)"
 fi
+# Tests/test_genus5_general_11T5.m (Petri-general, over Q(sqrt(-11)), prec 80,
+# about 45 min) is a reference computation, run by hand; see Doc/genus-general.md
 
 echo "total: $(( $(now) - SUITE_T0 )) s"
 exit $FAILED
